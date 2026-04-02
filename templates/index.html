@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CRUD Data Pasien</title>
+</head>
+<body>
+    <h2>Data Pasien Klinik</h2>
+    
+    <input type="text" id="nama" placeholder="Nama Pasien">
+    <input type="number" id="umur" placeholder="Umur">
+    <input type="text" id="diagnosa" placeholder="Diagnosa">
+    <button onclick="tambahPasien()">Tambah Data</button>
+
+    <table border="1" style="margin-top: 20px; width: 100%;">
+        <thead><tr><th>Nama</th><th>Umur</th><th>Diagnosa</th><th>Aksi</th></tr></thead>
+        <tbody id="tabel-body"></tbody>
+    </table>
+
+    <script>
+        const apiUrl = '/api/pasien';
+
+        async function muatData() {
+            const res = await fetch(apiUrl);
+            const data = await res.json();
+            const tbody = document.getElementById('tabel-body');
+            tbody.innerHTML = '';
+            data.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.nama}</td><td>${p.umur}</td><td>${p.diagnosa}</td>
+                        <td>
+                            <button onclick="editPasien(${p.id})">Edit</button>
+                            <button onclick="hapusPasien(${p.id})">Hapus</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function tambahPasien() {
+            const data = {
+                nama: document.getElementById('nama').value,
+                umur: document.getElementById('umur').value,
+                diagnosa: document.getElementById('diagnosa').value
+            };
+            await fetch(apiUrl, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+            muatData();
+        }
+
+        async function hapusPasien(id) {
+            await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+            muatData();
+        }
+
+        async function editPasien(id) {
+            namaBaru = prompt("Masukkan nama baru:");
+            umurBaru = prompt("Masukkan umur baru:");
+            diagnosaBaru = prompt("Masukkan diagnosa baru:");
+
+            const p = await fetch(`${apiUrl}/${id}`).then(res => res.json());
+
+            if (namaBaru == "") {
+                namaBaru = p.nama;
+            }
+
+            if (umurBaru == "") {
+                umurBaru = p.umur;
+            }
+
+            if (diagnosaBaru == "") {
+                diagnosaBaru = p.diagnosa;
+            }
+            
+            const data = { nama: namaBaru, umur: umurBaru, diagnosa: diagnosaBaru };
+            await fetch(`${apiUrl}/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+            muatData();
+        }
+
+        muatData(); // Panggil saat halaman pertama dimuat
+    </script>
+</body>
+</html>
