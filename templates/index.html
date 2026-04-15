@@ -1,77 +1,243 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CRUD Data Pasien</title>
+    <style>
+        /* Gaya dasar untuk latar belakang dan font */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Container utama seperti 'kartu' putih */
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+        /* Gaya untuk area form input */
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap; /* Agar responsif di layar kecil */
+        }
+
+        input[type="text"], input[type="number"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #3498db;
+        }
+
+        /* Gaya tombol umum */
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.97); /* Efek ditekan */
+        }
+
+        /* Warna spesifik tombol */
+        .btn-tambah {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+        }
+        .btn-tambah:hover { background-color: #2980b9; }
+
+        .btn-edit {
+            background-color: #f1c40f;
+            color: #333;
+            margin-right: 5px;
+        }
+        .btn-edit:hover { background-color: #f39c12; color: white; }
+
+        .btn-hapus {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .btn-hapus:hover { background-color: #c0392b; }
+
+        /* Gaya tabel */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: #fbfcfc; /* Efek highlight saat baris ditunjuk mouse */
+        }
+
+        .aksi-kolom {
+            width: 150px;
+        }
+    </style>
 </head>
 <body>
-    <h2>Data Pasien Klinik</h2>
-    
-    <input type="text" id="nama" placeholder="Nama Pasien">
-    <input type="number" id="umur" placeholder="Umur">
-    <input type="text" id="diagnosa" placeholder="Diagnosa">
-    <button onclick="tambahPasien()">Tambah Data</button>
 
-    <table border="1" style="margin-top: 20px; width: 100%;">
-        <thead><tr><th>Nama</th><th>Umur</th><th>Diagnosa</th><th>Aksi</th></tr></thead>
-        <tbody id="tabel-body"></tbody>
-    </table>
+    <div class="container">
+        <h2>Data Pasien Klinik</h2>
+        
+        <div class="form-group">
+            <input type="text" id="nama" placeholder="Nama Pasien" autocomplete="off">
+            <input type="number" id="umur" placeholder="Umur" min="0">
+            <input type="text" id="diagnosa" placeholder="Diagnosa" autocomplete="off">
+            <button class="btn-tambah" onclick="tambahPasien()">Tambah Data</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Umur</th>
+                    <th>Diagnosa</th>
+                    <th class="aksi-kolom">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabel-body">
+                </tbody>
+        </table>
+    </div>
 
     <script>
         const apiUrl = '/api/pasien';
 
         async function muatData() {
-            const res = await fetch(apiUrl);
-            const data = await res.json();
-            const tbody = document.getElementById('tabel-body');
-            tbody.innerHTML = '';
-            data.forEach(p => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${p.nama}</td><td>${p.umur}</td><td>${p.diagnosa}</td>
-                        <td>
-                            <button onclick="editPasien(${p.id})">Edit</button>
-                            <button onclick="hapusPasien(${p.id})">Hapus</button>
-                        </td>
-                    </tr>`;
-            });
+            try {
+                const res = await fetch(apiUrl);
+                const data = await res.json();
+                const tbody = document.getElementById('tabel-body');
+                tbody.innerHTML = '';
+                
+                if (data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">Belum ada data pasien.</td></tr>`;
+                    return;
+                }
+
+                data.forEach(p => {
+                    // Menyisipkan nilai lama langsung ke fungsi editPasien
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${p.nama}</td>
+                            <td>${p.umur} Tahun</td>
+                            <td>${p.diagnosa}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editPasien(${p.id}, '${p.nama}', ${p.umur}, '${p.diagnosa}')">Edit</button>
+                                <button class="btn-hapus" onclick="hapusPasien(${p.id})">Hapus</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (error) {
+                console.error("Gagal memuat data:", error);
+            }
         }
 
         async function tambahPasien() {
+            const elNama = document.getElementById('nama');
+            const elUmur = document.getElementById('umur');
+            const elDiagnosa = document.getElementById('diagnosa');
+
+            // Validasi sederhana agar tidak mengirim data kosong
+            if (!elNama.value || !elUmur.value || !elDiagnosa.value) {
+                alert("Mohon lengkapi semua data sebelum menambah!");
+                return;
+            }
+
             const data = {
-                nama: document.getElementById('nama').value,
-                umur: document.getElementById('umur').value,
-                diagnosa: document.getElementById('diagnosa').value
+                nama: elNama.value,
+                umur: elUmur.value,
+                diagnosa: elDiagnosa.value
             };
-            await fetch(apiUrl, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+            
+            await fetch(apiUrl, { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify(data) 
+            });
+            
+            // Kosongkan form setelah berhasil ditambah
+            elNama.value = '';
+            elUmur.value = '';
+            elDiagnosa.value = '';
+            
             muatData();
         }
 
         async function hapusPasien(id) {
-            await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
-            muatData();
+            // Tambahkan konfirmasi sebelum menghapus
+            if(confirm("Apakah Anda yakin ingin menghapus data pasien ini?")) {
+                await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+                muatData();
+            }
         }
 
-        async function editPasien(id) {
-            namaBaru = prompt("Masukkan nama baru:");
-            umurBaru = prompt("Masukkan umur baru:");
-            diagnosaBaru = prompt("Masukkan diagnosa baru:");
+        // Fungsi edit diperbarui agar menggunakan nilai default dari parameter
+        async function editPasien(id, namaLama, umurLama, diagnosaLama) {
+            // Tampilkan prompt dengan nilai lama sebagai default
+            let namaBaru = prompt("Ubah nama pasien:", namaLama);
+            if (namaBaru === null) return; // Batal jika user klik 'Cancel'
 
-            const p = await fetch(`${apiUrl}/${id}`).then(res => res.json());
+            let umurBaru = prompt("Ubah umur pasien:", umurLama);
+            if (umurBaru === null) return;
 
-            if (namaBaru == "") {
-                namaBaru = p.nama;
-            }
+            let diagnosaBaru = prompt("Ubah diagnosa pasien:", diagnosaLama);
+            if (diagnosaBaru === null) return;
 
-            if (umurBaru == "") {
-                umurBaru = p.umur;
-            }
-
-            if (diagnosaBaru == "") {
-                diagnosaBaru = p.diagnosa;
-            }
+            const data = { 
+                nama: namaBaru || namaLama, 
+                umur: umurBaru || umurLama, 
+                diagnosa: diagnosaBaru || diagnosaLama 
+            };
             
-            const data = { nama: namaBaru, umur: umurBaru, diagnosa: diagnosaBaru };
-            await fetch(`${apiUrl}/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+            await fetch(`${apiUrl}/${id}`, { 
+                method: 'PUT', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify(data) 
+            });
             muatData();
         }
 
